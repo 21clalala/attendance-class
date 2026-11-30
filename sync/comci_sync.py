@@ -254,7 +254,7 @@ def run(sb: SB, today: date) -> str:
         labels = sc.classes()
         if not labels:
             raise RuntimeError("컴시간 화면에 반 목록이 없습니다.")
-        all_rows, week_labels, tsubs = [], [], {}
+        all_rows, week_labels, tsubs, to_save = [], [], {}, []
         for i, (val, text) in enumerate(weeks):
             start = parse_week_label(text)
             if not start:
@@ -274,10 +274,9 @@ def run(sb: SB, today: date) -> str:
             if not rows:
                 continue
             dates = sorted({(start + timedelta(days=k)).isoformat() for k in range(6)})
+            to_save.append((dates, rows))
             if dry:
                 print("시험 실행", text, len(rows), "칸 · 예:", rows[:3])
-            else:
-                sb.rpc("comci_sync_week", p_dates=dates, p_rows=rows)
             all_rows += rows
             week_labels.append(text.strip())
     finally:
@@ -285,6 +284,13 @@ def run(sb: SB, today: date) -> str:
 
     if not all_rows:
         raise RuntimeError("받아 온 수업이 없습니다. 컴시간 화면에 시간표가 보이는지 확인하세요.")
+    # 안전장치: 저장된 선생님 목록과 거의 안 맞으면(이름 형식이 바뀐 경우 등) 저장하지 않고 멈춤
+    if tm.t and len(tm.new) > max(5, len(tsubs) // 5):
+        raise RuntimeError(f"화면의 선생님 이름이 저장된 목록과 맞지 않습니다 (처음 보는 이름 {len(tm.new)}명: "
+                           f"{', '.join(list(tm.new)[:10])}). 저장하지 않았습니다.")
+    if not dry:
+        for dates, rows in to_save:     # 그 주 날짜의 기존 자료를 새 자료로 교체
+            sb.rpc("comci_sync_week", p_dates=dates, p_rows=rows)
     if tm.new and not dry:   # 처음 보는 선생님만 목록에 추가 (기존 선생님의 이름·실명은 건드리지 않음)
         sb.rpc("comci_sync_teachers", p_rows=[{"idx": i, "web_name": f"{s}*", "subjects": ", ".join(sorted(subs))[:80]}
                                                for s, (i, subs) in tm.new.items()])
