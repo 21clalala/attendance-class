@@ -241,11 +241,11 @@ def run(sb: SB, today: date) -> str:
     try:
         hints = sb.rpc("comci_sync_teacher_hints") or {}
     except RuntimeError as e:
-        if dry:
-            hints = {}
-        elif "comci_sync_teacher_hints" in str(e) or "404" in str(e) or "PGRST202" in str(e):
-            raise RuntimeError("Supabase 에 migrate-030.sql 을 먼저 실행하세요 (선생님 맞추기 함수).") from e
-        raise
+        if not dry:
+            if "comci_sync_teacher_hints" in str(e) or "PGRST202" in str(e):
+                raise RuntimeError("Supabase 에 migrate-030.sql 을 먼저 실행하세요 (선생님 맞추기 함수).") from e
+            raise
+        hints = {}
     tm = TeacherMatcher(hints)
 
     sc = ComciScreen(name, code)
@@ -315,7 +315,8 @@ def main() -> int:
     now = datetime.now(timezone.utc)
     try:
         msg = run(sb, now.astimezone(KST).date())
-        sb.rpc("comci_sync_finish", p_ok=True, p_message=msg)
+        if not os.environ.get("COMCI_DRY"):
+            sb.rpc("comci_sync_finish", p_ok=True, p_message=msg)
         annotate("notice", "OK: " + msg)
         return 0
     except Exception as e:  # noqa: BLE001
@@ -323,7 +324,7 @@ def main() -> int:
         where = " ← ".join(f"{Path(f.filename).name}:{f.lineno} {f.name}" for f in tb[-3:][::-1])
         msg = f"{type(e).__name__}: {e} [{where}]"[:400]
         annotate("error", "FAIL: " + msg)
-        if "invalid_sync_token" not in msg and "토큰이 맞지 않습니다" not in msg:
+        if not os.environ.get("COMCI_DRY") and "invalid_sync_token" not in msg and "토큰이 맞지 않습니다" not in msg:
             try:
                 sb.rpc("comci_sync_finish", p_ok=False, p_message=msg)
             except Exception as e2:  # noqa: BLE001
