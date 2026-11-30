@@ -35,10 +35,17 @@ with sync_playwright() as pw:
     open("probe_out/info.json", "w", encoding="utf-8").write(json.dumps(info, ensure_ascii=False, indent=1))
     print("BA", (info["ba"] or [])[:5], "NAL", info["nal"], "YO", info["yo"], "SELECTS", info["selects"])
     print("HOURLEN", len(info["hour"] or ""))
+    for k in range(0, len(info["hour"] or ""), 900): print("HOURHTML", info["hour"][k:k+900])
+    print("BODY", info["body"][:1500].replace("\n", " / "))
     # second class render to see switching
     if info["ba"] and len(info["ba"]) > 3:
         p.select_option("#ba", info["ba"][3].split("|")[0]); time.sleep(1)
-        open("probe_out/hour_class3.html", "w", encoding="utf-8").write(p.inner_html("#hour"))
+        h3 = p.inner_html("#hour"); open("probe_out/hour_class3.html", "w", encoding="utf-8").write(h3)
+        for k in range(0, len(h3), 900): print("H3", h3[k:k+900])
+        # cell styles of changed lessons
+        print("STYLES", p.evaluate("() => [...new Set([...document.querySelectorAll('#hour td, #hour td *')].map(e => e.tagName + '.' + e.className + '[' + (e.getAttribute('style')||'') + ']' + getComputedStyle(e).color + '/' + getComputedStyle(e).backgroundColor))].slice(0,40)"))
+        p.select_option("#nal", "2"); time.sleep(4); p.select_option("#ba", info["ba"][3].split("|")[0]); time.sleep(1)
+        h4 = p.inner_html("#hour"); print("H4LEN", len(h4), "SAME", h4 == h3)
         p.screenshot(path="probe_out/3_class.png", full_page=True)
     open("probe_out/page.html", "w", encoding="utf-8").write(p.content())
     b.close()
