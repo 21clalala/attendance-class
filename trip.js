@@ -79,7 +79,7 @@
         const src = t.source === "import" && tracked(t) ? `<br><span class="mute" style="font-size:11px">이전 기록</span>` : "";
         return `<tr style="${!tracked(t) ? "color:var(--mute)" : ""}"><td class="l"><b>${t.student_no}</b> ${esc(nameOf(t.student_no))}</td><td class="l">${per}${t.memo ? `<br><span class="mute" style="font-size:12px">${esc(t.memo)}</span>` : ""}</td>
           <td class="l">${form}</td><td>${fmtDays(t.days)}</td><td class="l">${rep}${src}</td>
-          <td style="white-space:nowrap">${t.source === "app" ? `<button class="lnkb" data-tpedit="${t.id}">수정</button> ` : t.start_d ? `<button class="lnkb" data-tpsync="${t.id}">출석부 반영</button> ` : ""}<button class="lnkb" data-tpdel="${t.id}">삭제</button>${t.source === "app" ? ` <button class="lnkb" data-tpsms="${t.id}" title="학부모 안내 문자 만들기">문자</button>` : ""}</td></tr>`;
+          <td style="white-space:nowrap">${t.source === "app" ? `<button class="lnkb" data-tpedit="${t.id}">수정</button> ` : t.start_d ? `<button class="lnkb" data-tpsync="${t.id}">출석부 반영</button> ` : ""}<button class="lnkb" data-tpdel="${t.id}">삭제</button>${t.source === "app" ? ` <button class="lnkb" data-tpsms="${t.id}" title="학부모 안내 문자 만들기">문자</button>` : ""}${t.start_d ? ` <button class="lnkb" data-tpsheet="${t.id}" title="결과보고서 별지(사진) 만들기">별지</button>` : ""}</td></tr>`;
       }).join("") + "</tbody>";
   }
 
@@ -246,10 +246,11 @@
   window.tripReportSubmit = tripReportSubmit; window.tripReportUndo = tripReportUndo;
 
   $("tpList").onclick = async e => {
-    const b = e.target.closest("[data-tpdoc],[data-tpundo],[data-tpedit],[data-tpdel],[data-tpsync],[data-tpsms]"); if(!b) return;
-    const id = +(b.dataset.tpdoc || b.dataset.tpundo || b.dataset.tpedit || b.dataset.tpdel || b.dataset.tpsync || b.dataset.tpsms);
+    const b = e.target.closest("[data-tpdoc],[data-tpundo],[data-tpedit],[data-tpdel],[data-tpsync],[data-tpsms],[data-tpsheet]"); if(!b) return;
+    const id = +(b.dataset.tpdoc || b.dataset.tpundo || b.dataset.tpedit || b.dataset.tpdel || b.dataset.tpsync || b.dataset.tpsms || b.dataset.tpsheet);
     const t = TRIPS.find(x => x.id === id); if(!t) return;
     if(b.dataset.tpsms){ openSms(t); return; }
+    if(b.dataset.tpsheet){ openSheet(t); return; }
     try{
       if(b.dataset.tpedit){ openTrip({edit: t}); return; }
       if(b.dataset.tpsync){ await syncToBoard([t]); return; }
@@ -318,6 +319,111 @@
     say("tsMsg", "복사했습니다.", "ok");
   };
   $("tsSms").onclick = e => { e.preventDefault(); location.href = "sms:?&body=" + encodeURIComponent($("tsText").value); };
+
+  /* ---------- 결과보고서 별지: 카톡으로 받은 사진 붙여넣기 → 크기 맞춰 HWPX 양식에 넣기 ---------- */
+  const SHEET_MAX = 5, SHEET_PX = 1600;           // 사진 긴 변 최대 픽셀(인쇄에 충분, 파일은 작게)
+  let SHEET_LIBS = null, SHEET_T = null, SHEET_PICS = [];
+  const sheetLibs = () => SHEET_LIBS || (SHEET_LIBS = Promise.all([
+    window.JSZip ? 0 : loadScript("https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"),
+    window.TripSheet ? 0 : loadScript("forms/trip-sheet.js?v=1"),
+    window.TRIP_SHEET_DEFAULT ? 0 : loadScript("forms/trip-sheet-template.js?v=1")]).catch(e => { SHEET_LIBS = null; throw e; }));
+  const ED = document.createElement("dialog");
+  ED.className = "kd"; ED.id = "tripSheetDlg"; ED.style.width = "min(640px, calc(100% - 32px))";
+  ED.setAttribute("aria-labelledby", "tshTitle");
+  ED.innerHTML = `<div class="top"><span id="tshTitle">결과보고서 별지</span><button type="button" id="tshX" aria-label="닫기">×</button></div>
+    <div style="padding:14px 18px 18px;display:flex;flex-direction:column;gap:12px">
+      <div id="tshInfo" style="font-size:14px"></div>
+      <div id="tshDrop" tabindex="0" style="border:2px dashed var(--line);border-radius:12px;padding:18px;text-align:center;cursor:pointer;font-size:14px;line-height:1.6">
+        카카오톡에서 사진을 <b>복사</b>한 뒤 여기서 <b>Ctrl+V</b> (여러 번 가능)<br><span class="mute" style="font-size:12px">또는 사진 파일을 끌어다 놓거나, 눌러서 고르기 · 최대 ${SHEET_MAX}장</span></div>
+      <input type="file" id="tshFile" accept="image/*" multiple hidden>
+      <div id="tshPics" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px"></div>
+      <div class="row" style="justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap"><span id="tshMsg"></span>
+        <button type="button" class="btn ghost" id="tshClose">닫기</button><button type="button" class="btn" id="tshMake">한글 파일 만들기</button></div>
+    </div>`;
+  document.body.appendChild(ED);
+  const sheetNeed = t => Math.max(1, Math.min(SHEET_MAX, Math.ceil(Number(t.days) || 1)));
+  function sheetRender(){
+    const t = SHEET_T, need = sheetNeed(t), n = SHEET_PICS.length;
+    $("tshInfo").innerHTML = `${t.student_no}번 <b>${esc(nameOf(t.student_no))}</b> · ${t.start_d === t.end_d ? mdw(t.start_d) : `${mdw(t.start_d)} ~ ${mdw(t.end_d)}`} · ${fmtDays(t.days)}일 → 사진 <b>${need}장</b>` +
+      ` <span class="${n === need ? "ok" : "mute"}" style="margin-left:6px">(지금 ${n}장)</span>`;
+    $("tshPics").innerHTML = SHEET_PICS.map((p, i) => `<div style="position:relative;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--line2)">
+      <img src="${p.url}" alt="${i + 1}번째 사진" style="display:block;width:100%;height:110px;object-fit:contain">
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:2px 4px;font-size:12px"><b>${i + 1}</b>
+        <span><button type="button" class="lnkb" data-shl="${i}" ${i ? "" : "disabled"} aria-label="앞으로">◀</button> <button type="button" class="lnkb" data-shr="${i}" ${i < n - 1 ? "" : "disabled"} aria-label="뒤로">▶</button> <button type="button" class="lnkb" data-shd="${i}" aria-label="빼기">✕</button></span></div></div>`).join("");
+    $("tshMake").disabled = !n;
+    $("tshDrop").style.display = n >= SHEET_MAX ? "none" : "";
+  }
+  // 사진 → 회전(EXIF) 반영 + 긴 변 SHEET_PX 이하로 줄인 JPEG
+  async function sheetShrink(blob){
+    let bmp;
+    try{ bmp = await createImageBitmap(blob, {imageOrientation: "from-image"}); }
+    catch(e){
+      bmp = await new Promise((res, rej) => { const im = new Image(), u = URL.createObjectURL(blob); im.onload = () => { URL.revokeObjectURL(u); res(im); }; im.onerror = () => { URL.revokeObjectURL(u); rej(new Error("열 수 없는 그림 형식입니다 (HEIC 사진은 JPG로 바꿔서 넣어 주세요)")); }; im.src = u; });
+    }
+    const W0 = bmp.width, H0 = bmp.height, s = Math.min(1, SHEET_PX / Math.max(W0, H0));
+    const w = Math.max(1, Math.round(W0 * s)), h = Math.max(1, Math.round(H0 * s));
+    const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+    const g = cv.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, w, h);   // 투명 PNG도 흰 바탕
+    g.imageSmoothingQuality = "high"; g.drawImage(bmp, 0, 0, w, h);
+    if(bmp.close) bmp.close();
+    const out = await new Promise(res => cv.toBlob(res, "image/jpeg", 0.88));
+    return {w, h, blob: out, url: URL.createObjectURL(out)};
+  }
+  async function sheetAdd(files){
+    const imgs = [...files].filter(f => f && /^image\//.test(f.type || "") || /\.(jpe?g|png|gif|bmp|webp|heic)$/i.test((f && f.name) || ""));
+    if(!imgs.length){ say("tshMsg", "사진을 찾지 못했습니다. 카톡에서 사진을 열고 [복사]한 뒤 붙여 넣으세요.", "err"); return; }
+    const room = SHEET_MAX - SHEET_PICS.length;
+    if(room <= 0){ say("tshMsg", `사진은 ${SHEET_MAX}장까지 넣을 수 있습니다.`, "err"); return; }
+    say("tshMsg", "사진 줄이는 중…", "mute");
+    let bad = 0;
+    for(const f of imgs.slice(0, room)){ try{ SHEET_PICS.push(await sheetShrink(f)); }catch(e){ bad++; say("tshMsg", e.message, "err"); } }
+    sheetRender();
+    if(!bad) say("tshMsg", imgs.length > room ? `${SHEET_MAX}장까지만 넣었습니다.` : "", imgs.length > room ? "err" : "mute");
+  }
+  function sheetClear(){ SHEET_PICS.forEach(p => URL.revokeObjectURL(p.url)); SHEET_PICS = []; }
+  async function openSheet(t){
+    if(SHEET_T && SHEET_T.id !== t.id) sheetClear();
+    SHEET_T = t; $("tshMsg").textContent = "";
+    sheetRender(); ED.showModal(); $("tshDrop").focus();
+    sheetLibs().catch(e => say("tshMsg", e.message, "err"));
+  }
+  $("tshX").onclick = $("tshClose").onclick = () => ED.close();
+  $("tshDrop").onclick = () => $("tshFile").click();
+  $("tshDrop").onkeydown = e => { if(e.key === "Enter" || e.key === " "){ e.preventDefault(); $("tshFile").click(); } };
+  $("tshFile").onchange = e => { sheetAdd(e.target.files); e.target.value = ""; };
+  ED.addEventListener("paste", e => {
+    const fs = [...(e.clipboardData && e.clipboardData.items || [])].filter(it => it.kind === "file").map(it => it.getAsFile()).filter(Boolean);
+    if(fs.length){ e.preventDefault(); sheetAdd(fs); }
+    else say("tshMsg", "붙여 넣은 내용에 사진이 없습니다. 카톡 사진을 열고 [복사]하세요.", "err");
+  });
+  $("tshDrop").ondragover = e => { e.preventDefault(); $("tshDrop").style.borderColor = "var(--ok)"; };
+  $("tshDrop").ondragleave = () => { $("tshDrop").style.borderColor = ""; };
+  $("tshDrop").ondrop = e => { e.preventDefault(); $("tshDrop").style.borderColor = ""; sheetAdd(e.dataTransfer.files); };
+  $("tshPics").onclick = e => {
+    const b = e.target.closest("[data-shl],[data-shr],[data-shd]"); if(!b) return;
+    const i = +(b.dataset.shl ?? b.dataset.shr ?? b.dataset.shd), P = SHEET_PICS;
+    if(b.dataset.shd !== undefined){ URL.revokeObjectURL(P[i].url); P.splice(i, 1); }
+    else { const j = b.dataset.shl !== undefined ? i - 1 : i + 1; [P[i], P[j]] = [P[j], P[i]]; }
+    sheetRender();
+  };
+  $("tshMake").onclick = async () => {
+    const t = SHEET_T, need = sheetNeed(t), n = SHEET_PICS.length; if(!n) return;
+    if(n !== need && !confirm(`${fmtDays(t.days)}일인데 사진이 ${n}장입니다. 이대로 만들까요?`)) return;
+    $("tshMake").disabled = true; say("tshMsg", "만드는 중…", "mute");
+    try{
+      await sheetLibs();
+      const [, g, k] = curClass().label.match(/(\d+)\D+(\d+)/) || [, "", ""];
+      const photos = await Promise.all(SHEET_PICS.map(async p => ({w: p.w, h: p.h, bytes: new Uint8Array(await p.blob.arrayBuffer())})));
+      const tpl = Uint8Array.from(atob(TRIP_SHEET_DEFAULT), c => c.charCodeAt(0)).buffer;
+      const z = await TripSheet.buildSheet(JSZip, tpl, {name: nameOf(t.student_no), grade: g, cls: k, no: t.student_no}, photos);
+      const blob = await z.generateAsync({type: "blob", mimeType: "application/hwp+zip"});
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+      a.download = `${t.start_d.slice(5).replace("-", "")}_${t.student_no}번_${nameOf(t.student_no)}_체험학습별지.hwpx`;
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      say("tshMsg", "한글 파일을 내려받았습니다.", "ok");
+    }catch(err){ say("tshMsg", "만들기 실패: " + err.message, "err"); }
+    $("tshMake").disabled = false;
+  };
 
   // 이전 사용 일수 직접 입력 (날짜 없는 이전 기록 1건)
   // 학생 이름 → 그 학생의 체험학습 기록 + 이전 사용 일수 입력
