@@ -7,7 +7,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: pip install "playwright==1.48.0" && python -m playwright install --with-deps chromium
-      - run: python sync/probe_dom.py
-      - uses: actions/upload-artifact@v4
-        with: { name: probe, path: probe_out }
+      - run: pip install "requests>=2.31" "playwright==1.48.0" && python -m playwright install --with-deps chromium
+      - run: python sync/comci_sync.py
+        env:
+          COMCI_SYNC_TOKEN: ${{ secrets.COMCI_SYNC_TOKEN }}
+          COMCI_DRY: "1"
