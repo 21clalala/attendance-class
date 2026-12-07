@@ -3092,3 +3092,14 @@ begin
 end $$;
 revoke execute on function comci_sync_teacher_hints(text) from public;
 grant  execute on function comci_sync_teacher_hints(text) to anon, authenticated;
+
+
+-- ===== migrate-031 =====
+-- =====================================================================
+-- 변경 031: 학부모확인서 사용 기록 (질병 월 1회 · 생리통 월 1회)
+--  · [제출처리] 때 받은 서류가 병원 서류인지 학부모확인서인지 doc_submit.evidence 에 저장
+--    ('병원서류' | '학부모확인서', 예전 기록은 비어 있음)
+--  · 생리통은 따로 저장하지 않고 그 달 비고에 "생리"가 있는 날로 셈
+-- Supabase → SQL Editor 에 전체 붙여 넣고 Run (한 번만)
+-- =====================================================================
+alter table doc_submit add column if not exists evidence text;

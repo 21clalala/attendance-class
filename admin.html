@@ -185,6 +185,18 @@ dialog.fm .fmbody{padding:14px 18px 18px}
 .seg button.btn.dk1.on,.seg button.btn.dk1.on:hover{background:var(--dk1s);border-color:var(--dk1);color:var(--dk1);box-shadow:inset 0 0 0 1px var(--dk1)}
 .seg button.btn.dk2.on,.seg button.btn.dk2.on:hover{background:var(--dk2s);border-color:var(--dk2);color:var(--dk2);box-shadow:inset 0 0 0 1px var(--dk2)}
 .seg button.btn.dk3.on,.seg button.btn.dk3.on:hover{background:var(--dk3s);border-color:var(--dk3);color:var(--dk3);box-shadow:inset 0 0 0 1px var(--dk3)}
+/* 학부모확인서(분홍) */
+:root{--dk4:#7a1f45;--dk4s:#fde4ee;--dk4l:#f7bcd3}
+@media (prefers-color-scheme: dark){:root{--dk4:#ffc0da;--dk4s:#4a2133;--dk4l:#6b3049}}
+.pill.dk4{color:var(--dk4);background:var(--dk4s)}
+.btn.dk4:not(.ghost){background:var(--dk4s);color:var(--dk4);border:1px solid var(--dk4l)}.btn.dk4:not(.ghost):hover{background:var(--dk4l)}
+.seg .btn.ghost.dk4{color:var(--dk4)}
+.seg button.btn.dk4.on,.seg button.btn.dk4.on:hover{background:var(--dk4s);border-color:var(--dk4);color:var(--dk4);box-shadow:inset 0 0 0 1px var(--dk4)}
+.pcw{border-radius:6px;padding:7px 10px;font-size:13px;line-height:1.55}
+.pcw.bad{background:#fdf1dc;color:#6b4300;border:1px solid #f0c878}
+.pcw.ok{background:#e3f5ee;color:#0b4f3a;border:1px solid #9fd9c2}
+@media (prefers-color-scheme: dark){.pcw.bad{background:#3d2f12;color:#ffd98a;border-color:#6b5320}.pcw.ok{background:#12352b;color:#9fe6c9;border-color:#245c4a}}
+.evpick{display:inline-flex;gap:4px;align-items:center;flex-wrap:wrap;justify-content:center}
 #fmTable th,#fmTable td{padding:7px 8px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line2)}
 #fmTable tr.off td{color:var(--mute)}
 #fmTable tr.flag td{background:#fdf1dc}
@@ -350,6 +362,7 @@ details.faq p{margin:8px 0 0;color:var(--mute);font-size:14px}
         <label><input type="radio" name="kdC" value="질병"> 질병</label><label><input type="radio" name="kdC" value="미인정"> 미인정</label>
         <label><input type="radio" name="kdC" value="기타"> 기타</label><label><input type="radio" name="kdC" value="출석인정"> 출석인정</label></td></tr>
       <tr><th>사유</th><td><input type="text" id="kdReason" maxlength="60" placeholder="예: 감기, 병원 진료"></td></tr>
+      <tr id="kdPcRow" class="hidden"><th>학부모<br>확인서</th><td id="kdPc"></td></tr>
       <tr><th>증빙서류</th><td style="display:flex;flex-direction:column;gap:4px">
         <label><input type="checkbox" data-miss="출결신고서" id="kdMiss"> 출결신고서 미제출</label>
         <label><input type="checkbox" data-miss="응시확인증"> 응시확인증 미제출 <span class="mute" style="font-size:12px">(대학별고사)</span></label>
@@ -415,7 +428,7 @@ details.faq p{margin:8px 0 0;color:var(--mute);font-size:14px}
         </div>
       </div>
       <p class="mute" style="margin:8px 0 0">비고에 "미제출"이 있는 학생이 서류별로 모입니다. <b>출결신고서</b>: 질병, 출석인정 중 생리통·경조사·법정감염병 · <b>응시확인증</b>: 출석인정 대학별고사(또는 비고에 "응시확인증 미제출") · <b>보고서</b>: 교외체험학습(또는 비고에 "보고서 미제출"). 받으면 [제출처리]를 눌러 주세요. 남은 미제출이 있으면 수업이 있는 날 아침 08:00에 알림이 갑니다.</p>
-      <div class="seg" role="group" aria-label="서류 종류" style="margin-top:12px"><button class="btn ghost sm" data-dkind="전체">전체</button><button class="btn ghost sm dk1" data-dkind="출결신고서">출결신고서</button><button class="btn ghost sm dk2" data-dkind="응시확인증">응시확인증</button><button class="btn ghost sm dk3" data-dkind="보고서">보고서</button></div>
+      <div class="seg" role="group" aria-label="서류 종류" style="margin-top:12px"><button class="btn ghost sm" data-dkind="전체">전체</button><button class="btn ghost sm dk1" data-dkind="출결신고서">출결신고서</button><button class="btn ghost sm dk2" data-dkind="응시확인증">응시확인증</button><button class="btn ghost sm dk3" data-dkind="보고서">보고서</button><button class="btn ghost sm dk4" data-dkind="학부모확인서" title="이번 달 학부모확인서를 쓴 학생 (질병 월 1회 · 생리통 월 1회)">학부모확인서 사용</button></div>
       <div class="row" style="margin-top:12px;justify-content:space-between;align-items:center"><div id="docSum" style="font-weight:600"></div>
         <div class="row" style="gap:8px;align-items:center"><span class="seg" role="group" aria-label="정렬"><button class="btn ghost sm" data-dsort="no">번호순</button><button class="btn ghost sm" data-dsort="d">날짜순</button></span><button class="btn" id="docMake">출결신고서 만들기</button></div></div>
     </div>
@@ -564,6 +577,7 @@ details.faq p{margin:8px 0 0;color:var(--mute);font-size:14px}
             <li><b>신고서 출력:</b> [출결신고서(증빙서류)] → [출결신고서 만들기]를 누르면 그 달 미제출 학생의 신고서를 한 파일(HWPX)로 만듭니다. 한 날짜만 필요하면 [오늘 출석부] → [신고서 출력]. 한글에서 열어 인쇄하세요. 사유 체크는 비고 괄호 안 내용으로 자동 체크되고, [고치기]로 바꿀 수 있습니다. 생리통 출석인정은 학부모확인서가 뒤에 붙습니다.</li>
             <li>서류를 받으면 [제출처리]를 누르세요. 목록에서 사라지고, 그날 비고의 "미제출" 문구도 지워집니다(나이스 반영 때도 지워진 비고로 들어갑니다). 잘못 눌렀으면 [제출 완료 보기]에서 취소하면 비고가 원래대로 돌아옵니다.</li>
             <li>남은 미제출이 있으면 수업이 있는 날 아침 08:00에 휴대폰으로 알림이 옵니다.</li>
+            <li><b>학부모확인서(월 1회):</b> 질병은 한 달에 1회, 생리통은 한 달에 1회 학부모확인서로 낼 수 있습니다(서로 따로 셉니다). 질병 줄의 [제출처리]를 누르면 받은 서류를 <b>병원 서류</b> / <b>학부모확인서</b> 중에서 고릅니다. 이미 제출 처리한 기록은 [제출 완료 보기]에서 [받은 서류 넣기·바꾸기]로 고칠 수 있습니다. [학부모확인서 사용]을 누르면 그 달에 쓴 학생과 날짜가 보이고, 마감 창에서 질병을 고르거나 사유에 생리통을 쓰면 이번 달에 이미 썼는지 바로 알려 줍니다. 이어진 결석(사이가 주말뿐인 날)은 1회로 셉니다.</li>
           </ul>
         </div>
 
@@ -1161,10 +1175,27 @@ function kdSync(){
     const off = x.dataset.miss === "출결신고서" ? (!c || c === "미인정") : c !== "출석인정";
     x.disabled = off; if(off) x.checked = false; x.closest("label").classList.toggle("off", off);
   });
+  kdPcSync();
   if(KD && KD.doc){ $("kdHint").textContent = "여기서는 마감·사유(비고)만 바뀝니다. 교시 \"/\"는 [오늘 출석부]에서 그날로 가서 고쳐 주세요." + (KD.multi ? " ※ 지금 비고에 마감이 두 개 이상 적혀 있어서, 적용하면 하나로 바뀝니다." : ""); return; }
   $("kdHint").textContent = t === "결석" ? "결석을 적용하면 조회~종례가 모두 \"/\"로 채워집니다." : t === "지각" ? "적용한 뒤 출석부에서 마지막으로 없었던 교시를 누르면 조회부터 그 교시까지 \"/\"가 채워집니다." : t === "조퇴" ? "적용한 뒤 출석부에서 처음 없었던 교시를 누르면 그 교시부터 종례까지 \"/\"가 채워집니다." : t ? "해당 교시 칸은 출석부에서 직접 눌러 \"/\"를 찍어 주세요." : "";
 }
 document.querySelectorAll('input[name="kdT"], input[name="kdC"]').forEach(r => r.onchange = kdSync);
+// 학부모확인서 안내: 구분이 질병이면 질병 1회, 사유에 생리통이 있으면 생리통 1회를 따로 확인
+function kdPcSync(){
+  const row = $("kdPcRow"), c = (document.querySelector('input[name="kdC"]:checked') || {}).value, reason = $("kdReason").value;
+  const mens = isMens(reason), ill = c === "질병" && !mens;
+  row.classList.toggle("hidden", !KD || (!mens && !ill));
+  if(!KD || (!mens && !ill)) return;
+  if(KD.pc === undefined){ $("kdPc").innerHTML = `<span class="mute">확인하는 중…</span>`; return; }
+  if(!KD.pc){ $("kdPc").innerHTML = `<span class="mute">학부모확인서 기록을 불러오지 못했습니다.</span>`; return; }
+  const m = +KD.pcD.slice(5, 7), used = pcUsedElse((mens ? KD.pc.mens : KD.pc.ill).get(KD.no), KD.pcD), when = used.map(pcRunLabel).join(", ");
+  $("kdPc").innerHTML = mens
+    ? (used.length ? `<div class="pcw bad">⚠ ${m}월에 이미 생리통으로 썼습니다 (${when}).<br>같은 달에는 생리통으로 다시 쓸 수 없습니다.</div>`
+                   : `<div class="pcw ok">✓ ${m}월 생리통 처음입니다 (학부모확인서 1회)</div>`)
+    : (used.length ? `<div class="pcw bad">⚠ ${m}월 질병 학부모확인서를 이미 썼습니다 (${when}).<br>이번에는 병원 서류(처방전·진료확인서 등)가 필요합니다.</div>`
+                   : `<div class="pcw ok">✓ ${m}월 질병 학부모확인서 사용 가능 <span style="font-size:12px;opacity:.85">(월 1회)</span></div>`);
+}
+$("kdReason").addEventListener("input", kdPcSync);
 // 응시확인증·보고서를 고르면 사유 칸을 정해진 문구로 채움 (직접 고칠 수 있음)
 const MISS_REASON = {"응시확인증": "대학별고사 응시", "보고서": "학교장허가 교외체험학습"};
 document.querySelectorAll("[data-miss]").forEach(x => x.onchange = () => {
@@ -1179,7 +1210,9 @@ function openKind(no, doc){
   const man = doc ? doc.man : BOARD.M.get(no), nd = doc ? {} : (BOARD.D.get(no) || {});
   const kind = doc ? doc.kind : man ? man.kind : nd.kind, note = (doc ? doc.note : man ? man.note : nd.note) || "";
   const {c, t} = parseKind(kind);
-  KD = {no, prevKind: kind || "", doc: doc ? {c: doc.c, d: doc.d} : null, multi: (note.match(/\(/g) || []).length > 1};
+  KD = {no, prevKind: kind || "", doc: doc ? {c: doc.c, d: doc.d} : null, multi: (note.match(/\(/g) || []).length > 1, pcD: doc ? doc.d : BOARD.d};
+  const kdNow = KD;
+  parentUse(doc ? doc.c : BOARD.c, kdNow.pcD.slice(0, 7)).then(p => p, () => null).then(p => { if(KD === kdNow){ KD.pc = p; kdPcSync(); } });
   $("kdWho").textContent = `${s.no}번 ${s.name} · ${fmtDate(doc ? doc.d : BOARD.d)}`;
   document.querySelectorAll('input[name="kdT"]').forEach(r => r.checked = r.value === t);
   document.querySelectorAll('input[name="kdC"]').forEach(r => r.checked = r.value === c);
@@ -1402,17 +1435,51 @@ const docLabel = (kind, note) => {
   const n = (note || "").replace(/\s*(출결신고서|신고서|응시확인증|보고서)?\s*미제출\s*/g, " ").trim();
   return !n ? (kind || "") : (!kind || n.startsWith(kind)) ? n : `${kind}(${n})`;
 };
+/* ---------- 학부모확인서: 질병 월 1회 · 생리통 월 1회 (서로 따로 셈) ---------- */
+const isIll = (kind, note) => parseKind(kind).c === "질병" || (!kind && /^\s*질병/.test(note || ""));
+const isMens = note => /생\s*리/.test(note || "");
+// 같은 회차(이어진 결석): 날짜 사이가 주말뿐이면 같은 회차
+function sameRun(a, b){
+  if(a > b) [a, b] = [b, a];
+  const x = new Date(a + "T00:00:00"), end = new Date(b + "T00:00:00");
+  x.setDate(x.getDate() + 1);
+  while(x < end){ if(x.getDay() !== 0 && x.getDay() !== 6) return false; x.setDate(x.getDate() + 1); }
+  return true;
+}
+function pcRuns(dates){
+  const out = [];
+  for(const d of [...new Set(dates || [])].sort()){ const r = out[out.length - 1]; if(r && sameRun(r[r.length - 1], d)) r.push(d); else out.push([d]); }
+  return out;
+}
+const pcRunLabel = r => r.length === 1 ? fmtDate(r[0]).slice(5) : `${fmtDate(r[0]).slice(5)} ~ ${fmtDate(r[r.length - 1]).slice(5)}`;
+// d 와 다른 회차에 이미 쓴 것 (d 와 이어진 결석은 같은 회차라 빼고 셈)
+const pcUsedElse = (dates, d) => pcRuns(dates).filter(r => !r.some(x => sameRun(x, d)));
+// 그 달 사용 기록: ill = [제출처리]에서 "학부모확인서"를 고른 질병 날짜, mens = 비고에 생리통이 있는 날짜
+async function parentUse(c, ym){
+  const [from, to] = monthRange(ym), q = t => sb.from(t).select("*").eq("class_id", c).gte("d", from).lte("d", to);
+  const [ds, mn, nd] = await Promise.all([q("doc_submit"), q("day_manual"), q("neis_day")]);
+  const day = new Map(), ill = new Map(), mens = new Map(), ev = new Map();
+  for(const r of must(nd) || []) day.set(r.d + "|" + r.student_no, r);
+  for(const r of must(mn) || []) day.set(r.d + "|" + r.student_no, r);   // 담임 입력이 우선
+  const add = (m, no, d) => { if(!m.has(no)) m.set(no, []); m.get(no).push(d); };
+  for(const r of must(ds) || []){ if(r.evidence) ev.set(r.d + "|" + r.student_no, r.evidence); if(r.evidence === "학부모확인서") add(ill, r.student_no, r.d); }
+  for(const r of day.values()) if(isMens(r.note)) add(mens, r.student_no, r.d);
+  return {ill, mens, ev};
+}
+let DOC_PC = null;
 async function loadDoc(){
   if(!CUR) return;
   if(!DOC_M) DOC_M = kstToday().slice(0, 7);
   const c = CUR, ym = DOC_M, [from, to] = monthRange(ym);
   $("docMonth").textContent = `${+ym.slice(0, 4)}년 ${+ym.slice(5)}월`;
   try{
-    const [dl, tr] = await Promise.all([sb.rpc("doc_list", {p_class: c, p_from: from, p_to: to}),
-      sb.from("trip").select("*").eq("class_id", c).lte("start_d", to).gte("end_d", from)]);
+    const [dl, tr, pc, st] = await Promise.all([sb.rpc("doc_list", {p_class: c, p_from: from, p_to: to}),
+      sb.from("trip").select("*").eq("class_id", c).lte("start_d", to).gte("end_d", from),
+      parentUse(c, ym).catch(() => null), sb.from("students").select("no,name").eq("class_id", c)]);
     let rows = must(dl);
     if(c !== CUR || ym !== DOC_M) return;
-    DOC_ALL = rows;
+    DOC_ALL = rows; DOC_PC = pc;
+    const pcNos = pc ? [...new Set([...pc.ill.keys(), ...pc.mens.keys()])].sort((a, b) => a - b) : [];
     // 체험학습 보고서: 같은 회차의 날짜들을 한 줄로
     const trips = (tr.error ? [] : (tr.data || [])).filter(t => t.start_d && t.end_d);   // 앱 등록 + 이전 기록(날짜 있는 것)
     const grouped = new Map(), out = [];
@@ -1427,9 +1494,10 @@ async function loadDoc(){
     rows = out;
     const all = rows;
     document.querySelectorAll("[data-dkind]").forEach(b => {
-      const k = b.dataset.dkind, n = all.filter(r => !r.submitted && (k === "전체" || r.doc === k)).length;
-      b.textContent = k + (n ? ` ${n}` : ""); b.classList.toggle("on", k === DOC_KIND); b.setAttribute("aria-pressed", k === DOC_KIND);
+      const k = b.dataset.dkind, n = k === "학부모확인서" ? pcNos.length : all.filter(r => !r.submitted && (k === "전체" || r.doc === k)).length;
+      b.textContent = (k === "학부모확인서" ? "학부모확인서 사용" : k) + (n ? ` ${n}` : ""); b.classList.toggle("on", k === DOC_KIND); b.setAttribute("aria-pressed", k === DOC_KIND);
     });
+    if(DOC_KIND === "학부모확인서"){ renderParentUse(pc, pcNos, new Map((st.error ? [] : st.data || []).map(x => [x.no, x.name])), ym); return; }
     rows = all.filter(r => DOC_KIND === "전체" || r.doc === DOC_KIND);
     DOC_ROWS = all.filter(r => r.doc === "출결신고서");
     const left = rows.filter(r => !r.submitted).length;
@@ -1448,9 +1516,22 @@ async function loadDoc(){
       rows.map(r => `<tr${r.submitted ? ' style="opacity:.6"' : ""}><td>${r.trip ? `${fmtDate(r.d).slice(5)} ~ ${fmtDate(r.d2).slice(5)}<br><span class="mute" style="font-size:12px">체험학습 ${r.days.length}일${r.trip.source === "import" ? " · 이전 기록" : ""}</span>` : fmtDate(r.d) + (r.noTrip ? `<br><span style="font-size:12px;color:var(--dk2)">회차 미등록</span>` : "")}</td><td>${r.student_no}</td><td style="text-align:left">${esc(r.name || "")}</td>` +
         `<td><span class="pill ${DK_CLS[r.doc] || ""}">${esc(r.doc)}</span></td><td style="text-align:left">${!r.trip && !r.submitted ? `<button class="lnkb dkEdit" data-dkedit="${r.d}|${r.student_no}" title="눌러서 마감·사유 고치기">${esc(docLabel(r.kind, r.note))} <span class="mute" style="font-size:12px">✎ 고치기</span></button>` : esc(docLabel(r.kind, r.note))}</td><td>${r.submitted ? "—" : r.elapsed + "일"}</td>` +
         `<td>${r.trip ? (r.submitted ? `<button class="btn ghost sm" data-tripundo="${r.trip.id}">✓ 제출함 · 취소</button>` : `<button class="btn sm dk3" data-tripdoc="${r.trip.id}">제출처리</button>`)
-                  : r.submitted ? `<button class="btn ghost sm" data-undoc="${r.d}|${r.student_no}" title="${esc(new Date(r.submitted_at).toLocaleString("ko-KR"))}">✓ 제출함 · 취소</button>`
-                  : `<button class="btn sm ${DK_CLS[r.doc] || ""}" data-doc="${r.d}|${r.student_no}">제출처리</button>`}</td></tr>`).join("") + "</tbody>";
+                  : r.submitted ? `<button class="btn ghost sm" data-undoc="${r.d}|${r.student_no}" title="${esc(new Date(r.submitted_at).toLocaleString("ko-KR"))}">✓ ${({"학부모확인서": "학부모확인서", "병원서류": "병원 서류"})[pc && pc.ev.get(r.d + "|" + r.student_no)] || "제출함"} · 취소</button>` +
+                    (r.doc === "출결신고서" && isIll(r.kind, r.note) && !isMens(r.note) ? `<br><button class="lnkb" style="font-size:12px" data-evedit="${r.d}|${r.student_no}">${pc && pc.ev.get(r.d + "|" + r.student_no) ? "받은 서류 바꾸기" : "받은 서류 넣기"}</button>` : "")
+                  : `<button class="btn sm ${DK_CLS[r.doc] || ""}" ${r.doc === "출결신고서" && isIll(r.kind, r.note) && !isMens(r.note) ? "data-evpick" : "data-doc"}="${r.d}|${r.student_no}">제출처리</button>`}</td></tr>`).join("") + "</tbody>";
   }catch(e){ say("docMsg", "불러오기 실패: " + e.message, "err"); }
+}
+function renderParentUse(pc, nos, names, ym){
+  const m = +ym.slice(5);
+  $("docSum").innerHTML = !pc ? `<span class="err">학부모확인서 기록을 불러오지 못했습니다.</span>`
+    : nos.length ? `${m}월 학부모확인서를 쓴 학생 ${nos.length}명 <span class="mute" style="font-weight:400;font-size:12px;margin-left:6px">질병: [제출처리]에서 "학부모확인서"를 고른 날 · 생리통: 비고에 생리통이 있는 날</span>`
+    : `<span class="mute">${m}월에는 학부모확인서를 쓴 학생이 없습니다.</span>`;
+  const cell = runs => !runs.length ? `<span class="mute">—</span>`
+    : runs.map(pcRunLabel).join(", ") + (runs.length > 1 ? ` <span class="pill bad">${runs.length}회</span>` : "");
+  $("docTable").closest(".tbox").classList.toggle("hidden", !pc || !nos.length);
+  $("docTable").innerHTML = !pc || !nos.length ? "" :
+    `<thead><tr><th>번호</th><th style="text-align:left">이름</th><th style="text-align:left">질병 학부모확인서 (월 1회)</th><th style="text-align:left">생리통 (월 1회)</th></tr></thead><tbody>` +
+    nos.map(no => `<tr><td>${no}</td><td style="text-align:left">${esc(names.get(no) || "")}</td><td style="text-align:left">${cell(pcRuns(pc.ill.get(no)))}</td><td style="text-align:left">${cell(pcRuns(pc.mens.get(no)))}</td></tr>`).join("") + "</tbody>";
 }
 $("docPrev").onclick = () => { DOC_M = shiftMonth(DOC_M, -1); loadDoc(); };
 $("docNext").onclick = () => { DOC_M = shiftMonth(DOC_M, 1); loadDoc(); };
@@ -1466,9 +1547,9 @@ async function setDayNote(c, d, n, kind, before, next, memo){
   must(await sb.from("mark_log").insert([{class_id: c, d, student_no: n, period: null, slot: null, action: "hr_note", teacher: "담임", before, after: next, by_email: ME_EMAIL, memo}]));
 }
 const stripMiss = note => note.replace(/\s*(출결신고서\s*|신고서\s*|응시확인증\s*|보고서\s*)?미제출/g, "").replace(/\s+/g, " ").trim();
-async function docSubmitDay(c, d, n, doc){
+async function docSubmitDay(c, d, n, doc, evidence){
   const {kind, note} = await docDayNote(c, d, n);
-  must(await sb.from("doc_submit").upsert({class_id: c, d, student_no: n, doc: doc || null, prev_note: note, by_email: ME_EMAIL, at: new Date().toISOString()}));
+  must(await sb.from("doc_submit").upsert({class_id: c, d, student_no: n, doc: doc || null, prev_note: note, by_email: ME_EMAIL, at: new Date().toISOString(), ...(evidence ? {evidence} : {})}));
   await setDayNote(c, d, n, kind, note, stripMiss(note), "제출 완료");
 }
 async function docUndoDay(c, d, n){
@@ -1488,7 +1569,33 @@ $("docTable").onclick = async e => {
     }catch(err){ say("docMsg", "불러오기 실패: " + err.message, "err"); }
     return;
   }
+  // 질병: 받은 서류 고르기 (병원 서류 / 학부모확인서)
+  //   제출 전: [제출처리] → 고르면 제출 / 이미 제출한 기록: [받은 서류 넣기·바꾸기] → 고르면 서류 종류만 바뀜
+  const pk = e.target.closest("[data-evpick],[data-evedit]");
+  if(pk){
+    const key = pk.dataset.evpick || pk.dataset.evedit, attr = pk.dataset.evpick ? "data-doc" : "data-evset";
+    const [d, no] = key.split("|"), used = DOC_PC ? pcUsedElse(DOC_PC.ill.get(+no), d) : [];
+    pk.closest("td").innerHTML = `<div class="evpick"><span class="mute" style="font-size:12px">받은 서류</span>` +
+      `<button class="btn sm dk1" ${attr}="${key}" data-ev="병원서류">병원 서류</button><button class="btn sm dk4" ${attr}="${key}" data-ev="학부모확인서">학부모확인서</button><button class="btn ghost sm" data-evx>취소</button></div>` +
+      (used.length ? `<div class="pcw bad" style="font-size:12px;margin-top:4px">⚠ 이번 달 학부모확인서 이미 사용 (${used.map(pcRunLabel).join(", ")})</div>` : "");
+    return;
+  }
+  if(e.target.closest("[data-evx]")){ loadDoc(); return; }
+  const es = e.target.closest("[data-evset]");
+  if(es){
+    const [d, no] = es.dataset.evset.split("|"), used = DOC_PC ? pcUsedElse(DOC_PC.ill.get(+no), d) : [];
+    if(es.dataset.ev === "학부모확인서" && used.length && !confirm(`이 학생은 이번 달 질병 학부모확인서를 이미 썼습니다 (${used.map(pcRunLabel).join(", ")}).
+그래도 이 날을 학부모확인서로 바꿀까요?`)) return;
+    es.disabled = true;
+    try{ must(await sb.from("doc_submit").update({evidence: es.dataset.ev}).match({class_id: CUR, d, student_no: +no})); say("docMsg", "", "mute"); }
+    catch(err){ say("docMsg", "저장 실패: " + err.message, "err"); }
+    loadDoc(); return;
+  }
   const b = e.target.closest("[data-doc],[data-undoc],[data-tripdoc],[data-tripundo]"); if(!b) return;
+  if(b.dataset.ev === "학부모확인서"){
+    const [d, no] = b.dataset.doc.split("|"), used = DOC_PC ? pcUsedElse(DOC_PC.ill.get(+no), d) : [];
+    if(used.length && !confirm(`이 학생은 이번 달 질병 학부모확인서를 이미 썼습니다 (${used.map(pcRunLabel).join(", ")}).\n질병 학부모확인서는 월 1회만 낼 수 있습니다. 그래도 학부모확인서로 처리할까요?`)) return;
+  }
   b.disabled = true;
   try{
     if(b.dataset.tripdoc || b.dataset.tripundo){
@@ -1497,7 +1604,7 @@ $("docTable").onclick = async e => {
       await (b.dataset.tripdoc ? tripReportSubmit(id) : tripReportUndo(id));
     }else{
       const [d, no] = (b.dataset.doc || b.dataset.undoc).split("|"), n = +no;
-      if(b.dataset.doc){ const row = DOC_ALL.find(r => r.d === d && r.student_no === n) || {}; await docSubmitDay(CUR, d, n, row.doc); }
+      if(b.dataset.doc){ const row = DOC_ALL.find(r => r.d === d && r.student_no === n) || {}; await docSubmitDay(CUR, d, n, row.doc, b.dataset.ev); }
       else { if(!confirm("제출 완료를 취소하고 다시 미제출로 돌릴까요? 비고에 미제출 문구가 다시 붙습니다.")){ b.disabled = false; return; } await docUndoDay(CUR, d, n); }
     }
     say("docMsg", "", "mute");
