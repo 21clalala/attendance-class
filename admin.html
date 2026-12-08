@@ -364,7 +364,13 @@ details.faq p{margin:8px 0 0;color:var(--mute);font-size:14px}
       <tr><th>사유</th><td><input type="text" id="kdReason" maxlength="60" placeholder="예: 감기, 병원 진료"></td></tr>
       <tr id="kdPcRow" class="hidden"><th>학부모<br>확인서</th><td id="kdPc"></td></tr>
       <tr><th>증빙서류</th><td style="display:flex;flex-direction:column;gap:4px">
-        <label><input type="checkbox" data-miss="출결신고서" id="kdMiss"> 출결신고서 미제출</label>
+        <label><input type="checkbox" data-miss="출결신고서" id="kdMiss"> 출결신고서 미제출 <span class="mute" style="font-size:12px">(나중에 받음)</span></label>
+        <label><input type="checkbox" id="kdGot"> 출결신고서 오늘 받음 <span class="mute" style="font-size:12px">(바로 제출 완료로 기록)</span></label>
+        <div id="kdEv" class="hidden" style="display:flex;flex-direction:column;gap:2px;margin:0 0 2px 24px;font-size:14px">
+          <span class="mute" style="font-size:12px">함께 받은 증빙서류</span>
+          <label><input type="radio" name="kdEv" value="병원서류"> 병원 서류 <span class="mute" style="font-size:12px">(진료확인서·처방전 등)</span></label>
+          <label><input type="radio" name="kdEv" value="학부모확인서"> 학부모확인서 <span class="mute" style="font-size:12px">(질병 월 1회)</span></label></div>
+        <div id="kdEvMens" class="hidden mute" style="margin:0 0 2px 24px;font-size:12px">생리통은 학부모확인서로 기록됩니다.</div>
         <label><input type="checkbox" data-miss="응시확인증"> 응시확인증 미제출 <span class="mute" style="font-size:12px">(대학별고사)</span></label>
         <label><input type="checkbox" data-miss="보고서"> 보고서 미제출 <span class="mute" style="font-size:12px">(교외체험학습)</span></label></td></tr>
     </table>
@@ -576,6 +582,7 @@ details.faq p{margin:8px 0 0;color:var(--mute);font-size:14px}
             <li>비고에 <b>"미제출"</b>이 있으면 [출결신고서(증빙서류)] 메뉴에 월별·서류별(출결신고서/응시확인증/보고서)로 모입니다. 대학별고사는 응시확인증, 교외체험학습은 보고서로 자동 구분되고, 마감 창에서 직접 고를 수도 있습니다. 마감 창의 "출결신고서 미제출"을 체크해도 되고, 비고에 직접 써도 됩니다. 신고서가 필요한 경우(질병, 출석인정 중 생리통·경조사·법정감염병)만 모이고, 미인정·기타·그 밖의 출석인정(대회 등)은 빠집니다. 다만 기타결석이라도 부모 간병처럼 신고서가 필요하면 마감 창에서 "출결신고서 미제출"을 체크하면 목록에 올라갑니다.</li>
             <li><b>신고서 출력:</b> [출결신고서(증빙서류)] → [출결신고서 만들기]를 누르면 그 달 미제출 학생의 신고서를 한 파일(HWPX)로 만듭니다. 한 날짜만 필요하면 [오늘 출석부] → [신고서 출력]. 한글에서 열어 인쇄하세요. 사유 체크는 비고 괄호 안 내용으로 자동 체크되고, [고치기]로 바꿀 수 있습니다. 생리통 출석인정은 학부모확인서가 뒤에 붙습니다.</li>
             <li>서류를 받으면 [제출처리]를 누르세요. 목록에서 사라지고, 그날 비고의 "미제출" 문구도 지워집니다(나이스 반영 때도 지워진 비고로 들어갑니다). 잘못 눌렀으면 [제출 완료 보기]에서 취소하면 비고가 원래대로 돌아옵니다.</li>
+            <li><b>마감할 때 서류를 바로 받았으면:</b> 마감 창에서 "출결신고서 미제출" 대신 <b>"출결신고서 오늘 받음"</b>을 체크하세요. 비고에는 미제출이 붙지 않고, [출결신고서(증빙서류)]에 바로 제출 완료로 기록됩니다. 질병이면 함께 받은 서류(<b>병원 서류</b> / <b>학부모확인서</b>)를 고르고, 생리통은 학부모확인서로 기록됩니다. 취소하면 "미제출" 상태로 돌아갑니다.</li>
             <li>남은 미제출이 있으면 수업이 있는 날 아침 08:00에 휴대폰으로 알림이 옵니다.</li>
             <li><b>학부모확인서(월 1회):</b> 질병은 한 달에 1회, 생리통은 한 달에 1회 학부모확인서로 낼 수 있습니다(서로 따로 셉니다). 질병 줄의 [제출처리]를 누르면 받은 서류를 <b>병원 서류</b> / <b>학부모확인서</b> 중에서 고릅니다. 이미 제출 처리한 기록은 [제출 완료 보기]에서 [받은 서류 넣기·바꾸기]로 고칠 수 있습니다. [학부모확인서 사용]을 누르면 그 달에 쓴 학생과 날짜가 보이고, 마감 창에서 질병을 고르거나 사유에 생리통을 쓰면 이번 달에 이미 썼는지 바로 알려 줍니다. 이어진 결석(사이가 주말뿐인 날)은 1회로 셉니다.</li>
           </ul>
@@ -1175,6 +1182,7 @@ function kdSync(){
     const off = x.dataset.miss === "출결신고서" ? (!c || c === "미인정") : c !== "출석인정";
     x.disabled = off; if(off) x.checked = false; x.closest("label").classList.toggle("off", off);
   });
+  kdGotSync();
   kdPcSync();
   if(KD && KD.doc){ $("kdHint").textContent = "여기서는 마감·사유(비고)만 바뀝니다. 교시 \"/\"는 [오늘 출석부]에서 그날로 가서 고쳐 주세요." + (KD.multi ? " ※ 지금 비고에 마감이 두 개 이상 적혀 있어서, 적용하면 하나로 바뀝니다." : ""); return; }
   $("kdHint").textContent = t === "결석" ? "결석을 적용하면 조회~종례가 모두 \"/\"로 채워집니다." : t === "지각" ? "적용한 뒤 출석부에서 마지막으로 없었던 교시를 누르면 조회부터 그 교시까지 \"/\"가 채워집니다." : t === "조퇴" ? "적용한 뒤 출석부에서 처음 없었던 교시를 누르면 그 교시부터 종례까지 \"/\"가 채워집니다." : t ? "해당 교시 칸은 출석부에서 직접 눌러 \"/\"를 찍어 주세요." : "";
@@ -1195,11 +1203,26 @@ function kdPcSync(){
     : (used.length ? `<div class="pcw bad">⚠ ${m}월 질병 학부모확인서를 이미 썼습니다 (${when}).<br>이번에는 병원 서류(처방전·진료확인서 등)가 필요합니다.</div>`
                    : `<div class="pcw ok">✓ ${m}월 질병 학부모확인서 사용 가능 <span style="font-size:12px;opacity:.85">(월 1회)</span></div>`);
 }
-$("kdReason").addEventListener("input", kdPcSync);
+$("kdReason").addEventListener("input", () => { kdGotSync(); kdPcSync(); });
+// 출결신고서 오늘 받음: 출결신고서 미제출과 같은 조건(미인정 빼고)에서만. 질병이면 받은 증빙서류(병원 서류/학부모확인서)를 고름
+function kdGotSync(){
+  const g = $("kdGot"), off = $("kdMiss").disabled;
+  g.disabled = off; if(off) g.checked = false; g.closest("label").classList.toggle("off", off);
+  const c = (document.querySelector('input[name="kdC"]:checked') || {}).value, mens = isMens($("kdReason").value);
+  $("kdEv").classList.toggle("hidden", !g.checked || c !== "질병" || mens);
+  $("kdEvMens").classList.toggle("hidden", !g.checked || !mens);
+}
+$("kdGot").onchange = () => {
+  if(KD) KD.touched = true;
+  if($("kdGot").checked) document.querySelectorAll("[data-miss]").forEach(y => y.checked = false);
+  kdGotSync();
+};
+document.querySelectorAll('input[name="kdEv"]').forEach(r => r.onchange = () => { if(KD) KD.touched = true; });
 // 응시확인증·보고서를 고르면 사유 칸을 정해진 문구로 채움 (직접 고칠 수 있음)
 const MISS_REASON = {"응시확인증": "대학별고사 응시", "보고서": "학교장허가 교외체험학습"};
 document.querySelectorAll("[data-miss]").forEach(x => x.onchange = () => {
-  if(x.checked) document.querySelectorAll("[data-miss]").forEach(y => { if(y !== x) y.checked = false; });
+  if(KD) KD.touched = true;
+  if(x.checked){ document.querySelectorAll("[data-miss]").forEach(y => { if(y !== x) y.checked = false; }); $("kdGot").checked = false; kdGotSync(); }
   const r = $("kdReason"), cur = r.value.trim(), preset = Object.values(MISS_REASON);
   if(x.checked && MISS_REASON[x.dataset.miss] && (!cur || preset.includes(cur))) r.value = MISS_REASON[x.dataset.miss];
   if(!x.checked && preset.includes(cur)) r.value = "";
@@ -1212,7 +1235,18 @@ function openKind(no, doc){
   const {c, t} = parseKind(kind);
   KD = {no, prevKind: kind || "", doc: doc ? {c: doc.c, d: doc.d} : null, multi: (note.match(/\(/g) || []).length > 1, pcD: doc ? doc.d : BOARD.d};
   const kdNow = KD;
-  parentUse(doc ? doc.c : BOARD.c, kdNow.pcD.slice(0, 7)).then(p => p, () => null).then(p => { if(KD === kdNow){ KD.pc = p; kdPcSync(); } });
+  parentUse(doc ? doc.c : BOARD.c, kdNow.pcD.slice(0, 7)).then(p => p, () => null).then(p => {
+    if(KD !== kdNow) return;
+    KD.pc = p;
+    // 이미 제출 완료로 기록된 날이면 [오늘 받음]과 받은 서류를 채워 둠
+    const ds = p && p.sub.get(KD.pcD + "|" + no);
+    KD.sub = ds || null;
+    if(ds && ds.doc === "출결신고서" && !KD.touched && !document.querySelector("[data-miss]:checked")){
+      $("kdGot").checked = true;
+      document.querySelectorAll('input[name="kdEv"]').forEach(r => r.checked = r.value === ds.evidence);
+    }
+    kdSync();
+  });
   $("kdWho").textContent = `${s.no}번 ${s.name} · ${fmtDate(doc ? doc.d : BOARD.d)}`;
   document.querySelectorAll('input[name="kdT"]').forEach(r => r.checked = r.value === t);
   document.querySelectorAll('input[name="kdC"]').forEach(r => r.checked = r.value === c);
@@ -1220,6 +1254,7 @@ function openKind(no, doc){
   $("kdReason").value = m ? m[1] : "";
   const dk = docKind(kind, note);
   document.querySelectorAll("[data-miss]").forEach(x => x.checked = x.dataset.miss === dk);
+  $("kdGot").checked = false; document.querySelectorAll('input[name="kdEv"]').forEach(r => r.checked = false);
   $("kdClear").classList.toggle("hidden", !man || !!doc);
   kdSync();
   $("kindDlg").showModal();
@@ -1233,13 +1268,35 @@ $("kdApply").onclick = async () => {
   const missSel = (document.querySelector("[data-miss]:checked:not(:disabled)") || {}).dataset?.miss;
   const reason = $("kdReason").value.trim() || (missSel && typeof MISS_REASON !== "undefined" ? MISS_REASON[missSel] || "" : "");
   const miss = (document.querySelector("[data-miss]:checked:not(:disabled)") || {}).dataset?.miss;
-  const note = `${kind}(${reason})` + (!miss ? "" : miss === "출결신고서" ? (c === "출석인정" || c === "기타" ? " 출결신고서 미제출" : " 미제출") : ` ${miss} 미제출`);
+  const repMiss = c === "출석인정" || c === "기타" ? " 출결신고서 미제출" : " 미제출";
+  const note = `${kind}(${reason})` + (!miss ? "" : miss === "출결신고서" ? repMiss : ` ${miss} 미제출`);
+  // 출결신고서 오늘 받음 → 비고에는 미제출 없이, doc_submit 에 제출 완료로 바로 기록 (취소하면 "미제출" 비고로 돌아감)
+  const got = $("kdGot").checked && !$("kdGot").disabled;
+  let evidence = null;
+  if(got){
+    if(isMens(reason)) evidence = "학부모확인서";
+    else if(c === "질병"){
+      evidence = (document.querySelector('input[name="kdEv"]:checked') || {}).value;
+      if(!evidence){ alert("함께 받은 증빙서류(병원 서류 / 학부모확인서)를 골라 주세요."); return; }
+      const used = KD.pc ? pcUsedElse(KD.pc.ill.get(KD.no), KD.pcD) : [];
+      if(evidence === "학부모확인서" && used.length && !confirm(`이 학생은 이번 달 질병 학부모확인서를 이미 썼습니다 (${used.map(pcRunLabel).join(", ")}).\n질병 학부모확인서는 월 1회만 낼 수 있습니다. 그래도 학부모확인서로 기록할까요?`)) return;
+    }
+  }
+  const saveSubmit = async (sc, sd) => {
+    if(got){
+      const prev = KD.sub && KD.sub.doc === "출결신고서" ? KD.sub : null;
+      must(await sb.from("doc_submit").upsert({class_id: sc, d: sd, student_no: KD.no, doc: "출결신고서", prev_note: note + repMiss, evidence, by_email: ME_EMAIL, at: prev ? prev.at : new Date().toISOString()}));
+    }else if(KD.sub && KD.sub.doc === "출결신고서"){   // 오늘 받음을 풀었으면 제출 기록도 지움
+      must(await sb.from("doc_submit").delete().match({class_id: sc, d: sd, student_no: KD.no}));
+    }
+  };
   const no = KD.no, B = BOARD;
   if(KD.doc){   // 증빙서류 메뉴: 그날 마감·비고만 저장
     const {c: dc, d: dd} = KD.doc;
     try{
       must(await sb.from("day_manual").upsert({class_id:dc, d:dd, student_no:no, kind, note, by_email:ME_EMAIL, at:new Date().toISOString()}));
       must(await sb.from("mark_log").insert([{class_id:dc, d:dd, student_no:no, period:null, slot:null, action:"hr_kind", teacher:"담임", before:KD.prevKind, after:kind, by_email:ME_EMAIL, memo:note}]));
+      await saveSubmit(dc, dd);
       $("kindDlg").close();
     }catch(err){ alert("저장 실패: " + err.message); }
     loadDoc(); return;
@@ -1255,6 +1312,7 @@ $("kdApply").onclick = async () => {
       }
     }
     must(await sb.from("mark_log").insert(logs));
+    await saveSubmit(B.c, B.d);
     $("kindDlg").close();
   }catch(err){ alert("저장 실패: " + err.message); }
   loadBoard();
@@ -1265,6 +1323,7 @@ $("kdClear").onclick = async () => {
   try{
     must(await sb.from("day_manual").delete().match({class_id:B.c, d:B.d, student_no:no}));
     must(await sb.from("mark_log").insert([logRow({no, action:"hr_kind", before:KD.prevKind, after:""})]));
+    if(KD.sub && KD.sub.doc === "출결신고서") must(await sb.from("doc_submit").delete().match({class_id:B.c, d:B.d, student_no:no}));
     $("kindDlg").close();
   }catch(err){ alert("삭제 실패: " + err.message); }
   loadBoard();
@@ -1458,13 +1517,13 @@ const pcUsedElse = (dates, d) => pcRuns(dates).filter(r => !r.some(x => sameRun(
 async function parentUse(c, ym){
   const [from, to] = monthRange(ym), q = t => sb.from(t).select("*").eq("class_id", c).gte("d", from).lte("d", to);
   const [ds, mn, nd] = await Promise.all([q("doc_submit"), q("day_manual"), q("neis_day")]);
-  const day = new Map(), ill = new Map(), mens = new Map(), ev = new Map();
+  const day = new Map(), ill = new Map(), mens = new Map(), ev = new Map(), sub = new Map();
   for(const r of must(nd) || []) day.set(r.d + "|" + r.student_no, r);
   for(const r of must(mn) || []) day.set(r.d + "|" + r.student_no, r);   // 담임 입력이 우선
   const add = (m, no, d) => { if(!m.has(no)) m.set(no, []); m.get(no).push(d); };
-  for(const r of must(ds) || []){ if(r.evidence) ev.set(r.d + "|" + r.student_no, r.evidence); if(r.evidence === "학부모확인서") add(ill, r.student_no, r.d); }
+  for(const r of must(ds) || []){ sub.set(r.d + "|" + r.student_no, r); if(r.evidence) ev.set(r.d + "|" + r.student_no, r.evidence); if(r.evidence === "학부모확인서" && !isMens((day.get(r.d + "|" + r.student_no) || {}).note)) add(ill, r.student_no, r.d); }
   for(const r of day.values()) if(isMens(r.note)) add(mens, r.student_no, r.d);
-  return {ill, mens, ev};
+  return {ill, mens, ev, sub};
 }
 let DOC_PC = null;
 async function loadDoc(){
