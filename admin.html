@@ -1757,8 +1757,11 @@ function renderForms(){
     }
     return h;
   }).join("");
-  $("fmTable").innerHTML = FS.length ? `<thead><tr><th>넣기</th><th>날짜</th><th>번호</th><th>이름</th><th>구분</th><th>기간</th><th>사유 체크</th><th>비고</th></tr></thead><tbody>${rows}</tbody>`
+  // 전체 선택/해제: 넣을 수 있는 줄(질병·출석인정)만
+  const canOn = r => r.type && (r.cat === "질병" || r.cat === "출석인정"), elig = FS.filter(canOn), onN = elig.filter(r => r.on).length;
+  $("fmTable").innerHTML = FS.length ? `<thead><tr><th><label style="display:inline-flex;gap:4px;align-items:center;white-space:nowrap;cursor:pointer" title="전체 선택 / 전체 해제"><input type="checkbox" id="fmAll" ${elig.length && onN === elig.length ? "checked" : ""} ${elig.length ? "" : "disabled"} aria-label="신고서 전체 선택"> 넣기</label></th><th>날짜</th><th>번호</th><th>이름</th><th>구분</th><th>기간</th><th>사유 체크</th><th>비고</th></tr></thead><tbody>${rows}</tbody>`
                                       : `<tbody><tr><td class="mute" style="padding:18px">신고서를 만들 학생이 없습니다.</td></tr></tbody>`;
+  if($("fmAll")){ $("fmAll").indeterminate = onN > 0 && onN < elig.length; $("fmAll").onchange = () => { const on = $("fmAll").checked; elig.forEach(r => { r.on = on; if(!on) r.editing = false; }); renderForms(); }; }
   $("fmTable").querySelectorAll("[data-fon]").forEach(cb => cb.onchange = () => { const r = FS[+cb.dataset.fon]; r.on = cb.checked; if(!r.on) r.editing = false; renderForms(); });
   $("fmTable").querySelectorAll("[data-fed]").forEach(b => b.onclick = () => { const r = FS[+b.dataset.fed]; r.editing = !r.editing; renderForms(); });
   $("fmTable").querySelectorAll("[data-freset]").forEach(b => b.onclick = () => { const r = FS[+b.dataset.freset]; const base = AttendForm.classify(r); r.cat = base.cat; r.checks = base.checks; r.edited = false; renderForms(); });
