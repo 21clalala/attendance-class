@@ -1677,7 +1677,7 @@ function loadScript(src){ return new Promise((res, rej) => { const el = document
 function formLibs(){
   if(!FORM_LIBS) FORM_LIBS = Promise.all([
     window.JSZip ? 0 : loadScript("https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"),
-    window.AttendForm ? 0 : loadScript("forms/attend-form.js?v=1"),
+    window.AttendForm ? 0 : loadScript("forms/attend-form.js?v=4"),
     window.ATTEND_FORM_DEFAULTS ? 0 : loadScript("forms/templates.js?v=1")]).catch(e => { FORM_LIBS = null; throw e; });
   return FORM_LIBS;
 }
@@ -1722,7 +1722,7 @@ const FORM_ED = {
   "질병": [["복통"], ["두통"], ["감기"], ["외과 진료"], ["안과 진료"], ["이비인후 통증"], ["질병기타", "기타:", true]],
   "출석인정": [["생리통"], ["경조사", "경조사:", true], ["법정감염병", "법정감염병 →"], ["코로나19", "코로나19"], ["인플루엔자", "인플루엔자(독감)"], ["감염기타", "기타:", true]]
 };
-// items: [{d, no, name, kind, note, absent(sl)=>bool, on}]
+// items: [{d, no, name, kind, note, absent(sl)=>bool, on, parent}]  parent: 질병을 학부모확인서로 낸 날 → 학부모확인서도 붙임
 async function openForms(items, title){
   try{ await formLibs(); }catch(e){ alert(e.message); return; }
   if(!FT.tpl.report){ loadTpl("report"); loadTpl("parent"); }
@@ -1730,7 +1730,7 @@ async function openForms(items, title){
   FS = items.map(it => {
     const r = AttendForm.classify({no: it.no, rawName: it.name, name: it.name, kind: it.kind || "", note: it.note || "", marks: AttendForm.PERIODS.map(sl => it.absent(sl))});
     const [y, m, d] = it.d.split("-").map(Number);
-    return {...r, d: it.d, on: !!it.on && r.include, info: {grade: g, cls: k, date: {y, m, d}}};
+    return {...r, d: it.d, on: !!it.on && r.include, parent: !!it.parent, info: {grade: g, cls: k, date: {y, m, d}}};
   });
   $("fmSub").textContent = title;
   say("fmMsg", "", "mute");
@@ -1806,15 +1806,20 @@ $("docMake").onclick = async () => {
   if(!DOC_ROWS.length){ alert("이 달에는 신고서 대상 학생이 없습니다."); return; }
   const [from, to] = monthRange(DOC_M);
   let ab; try{ ab = await absentFn(CUR, from, to); }catch(e){ alert(e.message); return; }
-  openForms(DOC_ROWS.map(r => ({d: r.d, no: r.student_no, name: r.name || "", kind: r.kind, note: r.note, absent: sl => ab(r.d, r.student_no, sl), on: !r.submitted})),
+  const pcEv = (d, no) => DOC_PC && DOC_PC.ev.get(d + "|" + no);
+  openForms(DOC_ROWS.map(r => ({d: r.d, no: r.student_no, name: r.name || "", kind: r.kind, note: r.note, absent: sl => ab(r.d, r.student_no, sl), on: !r.submitted,
+                                parent: pcEv(r.d, r.student_no) === "학부모확인서" && isIll(r.kind, r.note) && !isMens(r.note)})),
     `${+DOC_M.slice(0, 4)}년 ${+DOC_M.slice(5)}월 미제출 목록입니다. 아직 내지 않은 학생이 체크되어 있습니다.`);
 };
 // [오늘 출석부]: 이 날짜 신고서 대상
-$("bForm").onclick = () => {
+$("bForm").onclick = async () => {
   const B = BOARD; if(!B || !B.students) return;
+  // 그날 질병을 학부모확인서로 낸 학생 (마감 창 [오늘 받음] 또는 [제출처리]에서 고른 것)
+  const ds = await sb.from("doc_submit").select("student_no,evidence").eq("class_id", B.c).eq("d", B.d);
+  const pcNo = new Set((ds.error ? [] : ds.data || []).filter(x => x.evidence === "학부모확인서").map(x => x.student_no));
   const items = B.students.filter(s => !s.excluded).map(s => {
-    const man = B.M.get(s.no), nd = B.D.get(s.no) || {};
-    return {d: B.d, no: s.no, name: s.name, kind: man ? man.kind : nd.kind, note: (man ? man.note : nd.note) || "", absent: sl => B.eff(s.no, sl).state === "absent", on: true};
+    const man = B.M.get(s.no), nd = B.D.get(s.no) || {}, kind = man ? man.kind : nd.kind, note = (man ? man.note : nd.note) || "";
+    return {d: B.d, no: s.no, name: s.name, kind, note, absent: sl => B.eff(s.no, sl).state === "absent", on: true, parent: pcNo.has(s.no) && isIll(kind, note) && !isMens(note)};
   }).filter(it => it.kind);
   openForms(items, `${fmtDate(B.d)} 마감 입력이 있는 학생입니다. 신고서가 필요한 학생(질병, 출석인정 중 생리통·경조사·법정감염병)이 체크되어 있습니다.`);
 };

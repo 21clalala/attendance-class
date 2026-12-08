@@ -237,7 +237,7 @@
     const anyInfect = c.on['법정감염병'] || c.on['코로나19'] || c.on['인플루엔자'] || c.on['감염기타'];
 
     if (form === 'parent') {
-      // 학부모확인서: 출결 유형만 체크, 사유 칸은 비움
+      // 학부모확인서: 출결 유형만 체크, 사유 칸은 비움 (학생이 씀)
       if (rec.cat === '질병') check(ti, '질병', ['유형']);
       else if (rec.cat === '출석인정') {
         check(ti, '출석인정', ['유형']);
@@ -251,6 +251,11 @@
     // (3-2) 확인 방법: 학부모 확인 (굴림 칸이라 ☑ 표시용 글꼴로 바꿈)
     if (ti.find('학부모 확인') >= 0) {
       check(ti, '학부모 확인', ['방법']);
+      if (opts.boxCharPr) { const run = ti.lastBox.parentNode.parentNode; if (run.localName === 'run') run.setAttribute('charPrIDRef', opts.boxCharPr); }
+    }
+    // (3-3) 학부모확인서를 붙이는 경우: 붙임 칸의 "학부모(보호자)확인서" 체크 (같은 굴림 칸이라 글꼴도 바꿈)
+    if (needsParent(rec) && ti.find('학부모(보호자)확인서') >= 0) {
+      check(ti, '학부모(보호자)확인서');
       if (opts.boxCharPr) { const run = ti.lastBox.parentNode.parentNode; if (run.localName === 'run') run.setAttribute('charPrIDRef', opts.boxCharPr); }
     }
 
@@ -270,8 +275,8 @@
     }
   }
 
-  // 생리통 출석인정은 학부모확인서를 신고서 뒤에 붙임
-  const needsParent = rec => rec.cat === '출석인정' && !!(rec.checks && rec.checks.on['생리통']);
+  // 생리통 출석인정, 또는 질병을 학부모확인서로 낸 날(rec.parent)은 학부모확인서를 신고서 뒤에 붙임
+  const needsParent = rec => !!rec.parent || (rec.cat === '출석인정' && !!(rec.checks && rec.checks.on['생리통']));
 
   // ---------- 4) 여러 학생을 한 파일로 (학생당 신고서 1쪽 [+ 학부모확인서 1쪽]) ----------
   function buildSection(xmlText, info, recs, { DOMParser, XMLSerializer }, opts = {}) {
