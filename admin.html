@@ -1964,25 +1964,29 @@ const periodsJson = rows => JSON.stringify(rows.map(r => ({p:r.p, s:r.s, e:r.e})
 async function loadDay(){
   const d = $("dDate").value || kstToday(), c = CUR;
   try{
-    const [ds, cds, ov, up1, up1c, up2, asch] = await Promise.all([
+    const [ds, cds, ov, up1, up1c, up2, asch, hol] = await Promise.all([
       sb.from("day_schedule").select("*").eq("d", d).maybeSingle(),
       sb.from("class_day_schedule").select("*").eq("class_id", c).eq("d", d).maybeSingle(),
       sb.from("teacher_override").select("*").eq("class_id", c).eq("d", d),
       sb.from("day_schedule").select("*").gte("d", kstToday()).order("d"),
       sb.from("class_day_schedule").select("*").eq("class_id", c).gte("d", kstToday()).order("d"),
       sb.from("teacher_override").select("*").eq("class_id", c).gte("d", kstToday()).order("d").order("period"),
-      sb.rpc("admin_schedule", {p_class: c, p_d: d})]);
+      sb.rpc("admin_schedule", {p_class: c, p_d: d}),
+      sb.from("holiday").select("name").eq("d", d).maybeSingle()]);
     if(c !== CUR) return;
     const school = must(ds), cls = cds.error ? null : cds.data, ovs = must(ov), sched = must(asch) || [];
     const maxW = (BASE.wmax.find(x => x.weekday === isoDow(d)) || {}).max_period || 0;
-    const def = BASE.bell.filter(b => b.period <= maxW).map(b => ({p:b.period, s:t5(b.start_t), e:t5(b.end_t)}));
+    const holName = hol.error || !hol.data ? "" : (hol.data.name || "휴일");
+    // 휴일은 따로 저장한 시정이 없으면 수업 없음(DB schedule_for 와 같은 기준) → 기본 시각과 같아도 저장해야 반영됨
+    const def = holName ? [] : BASE.bell.filter(b => b.period <= maxW).map(b => ({p:b.period, s:t5(b.start_t), e:t5(b.end_t)}));
     const schoolRows = school ? school.periods : def;            // 학교 기준(반별 변경 없을 때)
     const effRows = cls ? cls.periods : schoolRows;              // 이 반 실제 시정
     DAY = {d, def, school: !!school, cls: !!cls, schoolRows};
     const eff = new Map(effRows.map(x => [x.p, x]));
     const maxP = Math.max(7, ...BASE.bell.map(b => b.period), ...effRows.map(x => x.p));
     const state = cls ? (cls.periods.length ? "이 반만 시정 변경됨" : "이 반만 수업 없음")
-                : school ? (school.periods.length ? "학교 전체 시정 변경됨" : "학교 전체 수업 없음") : "기본 시정";
+                : school ? (school.periods.length ? "학교 전체 시정 변경됨" : "학교 전체 수업 없음")
+                : holName ? `휴일(${holName}) · 수업하는 날이면 교시를 체크하고 저장` : "기본 시정";
     $("dInfo").textContent = `${fmtDate(d)} · ${state}`;
     let h = `<thead><tr><th>수업</th><th>교시</th><th>시작</th><th>종료</th><th>기본 선생님</th><th>교체·대강</th></tr></thead><tbody>`;
     for(let p = 1; p <= maxP; p++){
